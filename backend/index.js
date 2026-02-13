@@ -1,15 +1,22 @@
 require("dotenv").config();
 const express = require("express");
-const app = express();
-
 const mongoose = require("mongoose");
+const bodyParser = require("body-parser");
+const cors = require("cors");
 
 const { HoldingsModel } = require("./model/HoldingsModel");
 const { PositionsModel } = require("./model/PositionsModel");
 
+const app = express();
+app.use(cors());
+app.use(bodyParser.json());
+
+
+
 const PORT = process.env.PORT || 3002;
 const uri = process.env.MONGO_URL;
 
+//put data to db ----------------------> 
 //adding dummy holdings data to db
 // app.get("/addHoldings", async (req, res) => {
 
@@ -182,10 +189,22 @@ const uri = process.env.MONGO_URL;
 //   res.send("positions added | done");
 // });
 
+//get data from db and send to frontend --------------------->
+app.get("/allHoldings", async (req, res) => {
+  //fetch all holdings from db and send as response
+  let allHoldings = await HoldingsModel.find({});
+  res.json(allHoldings);
+});
 
+app.get("/allPositions", async (req, res) => {
+  //fetch all Positions data  from db and send as response
+  let allPositions = await PositionsModel.find({});
+  res.json(allPositions);
+});
 
 app.listen(PORT, () => {
   console.log("app starts on port 3002 ...");
+
   mongoose.connect(uri);
   console.log("db connected");
 });
