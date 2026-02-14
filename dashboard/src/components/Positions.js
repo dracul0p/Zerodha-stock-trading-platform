@@ -1,10 +1,20 @@
-import React from "react";
-import { positions } from "../data/data";
+import React, { useState, useEffect } from "react";
+import axios from "axios";
+
+// import { positions } from "../data/data";
 
 const Positions = () => {
+  const [allPositions, setAllpositions] = useState([]);
+
+  useEffect(() => {
+    axios.get("http://localhost:3002/allPositions").then((res) => {
+      setAllpositions(res.data);
+    });
+  }, []);
+
   return (
     <>
-      <h3 className="title">Positions ({positions.length})</h3>
+      <h3 className="title">Positions ({allPositions.length})</h3>
 
       <div className="order-table">
         <table>
@@ -18,7 +28,7 @@ const Positions = () => {
             <th>Chg.</th>
           </tr>
 
-          {positions.map((stock, index) => {
+          {allPositions.map((stock, index) => {
             const curValue = stock.price * stock.qty;
             const isProfit = curValue - stock.avg * stock.qty >= 0.0;
             const profClass = isProfit ? "profit" : "loss";
@@ -34,7 +44,7 @@ const Positions = () => {
                   {(curValue - stock.avg * stock.qty).toFixed(2)}
                 </td>
 
-                <td className={profClass}>{stock.day}</td>
+                <td className={dayClass}>{stock.day}</td>
               </tr>
             );
           })}
