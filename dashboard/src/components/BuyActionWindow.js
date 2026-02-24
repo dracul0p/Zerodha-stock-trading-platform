@@ -69,4 +69,8 @@ const BuyActionWindow = ({ uid }) => {
   );
 };
 
+
+// sell functionality can be implemented 
+// on buy update holdings in db
+
 export default BuyActionWindow;
