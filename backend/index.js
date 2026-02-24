@@ -6,17 +6,21 @@ const cors = require("cors");
 
 const { HoldingsModel } = require("./model/HoldingsModel");
 const { PositionsModel } = require("./model/PositionsModel");
+const { OrdersModel } = require("./model/OrdersModel");
+const { UserModel } = require("./model/UserModel");
 
 const app = express();
 app.use(cors());
 app.use(bodyParser.json());
 
-
+const jwt = require("jsonwebtoken");
+const bcrypt = require("bcryptjs");
 
 const PORT = process.env.PORT || 3002;
 const uri = process.env.MONGO_URL;
 
-//put data to db ----------------------> 
+//put data to db ---------------------->
+
 //adding dummy holdings data to db
 // app.get("/addHoldings", async (req, res) => {
 
@@ -200,6 +204,78 @@ app.get("/allPositions", async (req, res) => {
   //fetch all Positions data  from db and send as response
   let allPositions = await PositionsModel.find({});
   res.json(allPositions);
+});
+
+// read data from frontend/user  and save to db || buy
+app.post("/newOrder", async (req, res) => {
+  let newOrder = new OrdersModel({
+    name: req.body.name,
+    qty: req.body.qty,
+    price: req.body.price,
+    mode: req.body.mode,
+  });
+
+  newOrder.save();
+
+  res.send("order saved to db | done");
+});
+
+app.post("/signup", async (req, res) => {
+  try {
+    // res.send("signup route working");
+    const { email, username, password } = req.body;
+    const existingUser = await UserModel.findOne({ email });
+
+    if (existingUser) {
+      return res.status(400).json({ message: "Email already exists" });
+    }
+    const newUser = new UserModel({ email, username, password });
+    await newUser.save();
+
+    const token = jwt.sign({ id: newUser._id }, process.env.JWT_SECRET, {
+      expiresIn: "7d",
+    });
+
+    // console.log("token generated:", token);
+
+    res.status(201).json({
+      message: "User registered successfully",
+      token,
+    });
+  } catch (error) {
+    // console.log("Signup Error:", error);
+    res.status(500).json({
+      message: "Server error",
+      error: error.message,
+    });
+  }
+});
+
+app.post("/login", async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    const user = await UserModel.findOne({ email });
+    if (!user) {
+      return res.status(400).json({ message: "Invalid credentials" });
+    }
+    // 2️⃣ Compare password
+    const isMatch = await bcrypt.compare(password, user.password);
+    if (!isMatch) {
+      return res.status(400).json({ message: "Invalid credentials" });
+    }
+
+    // 3️⃣ Create JWT
+    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
+      expiresIn: "7d",
+    });
+
+    res.status(200).json({
+      message: "Login successful",
+      token,
+    });
+  } catch (error) {
+    res.status(500).json({ message: "Server error", error: error.message });
+  }
 });
 
 app.listen(PORT, () => {
